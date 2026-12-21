@@ -1,0 +1,41 @@
+name: Setup ambiente Node.js
+description: Hace checkout del codigo, configura Node.js y cachea las dependencias de npm.
+
+inputs:
+  node-version:
+    description: Version de Node.js a usar
+    required: false
+    default: "22"
+  install-command:
+    description: Comando para instalar dependencias
+    required: false
+    default: npm ci
+
+outputs:
+  cache-hit:
+    description: "true si el cache de dependencias se restauro con la clave exacta"
+    value: ${{ steps.npm-cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout del codigo
+      uses: actions/checkout@v4
+
+    - name: Configurar Node.js ${{ inputs.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Cache de dependencias npm
+      id: npm-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.npm
+        key: npm-${{ runner.os }}-node${{ inputs.node-version }}-${{ hashFiles('**/package-lock.json') }}
+        restore-keys: |
+          npm-${{ runner.os }}-node${{ inputs.node-version }}-
+
+    - name: Instalar dependencias
+      shell: bash
+      run: ${{ inputs.install-command }}
